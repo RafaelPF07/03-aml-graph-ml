@@ -76,7 +76,9 @@ def _cmd_walkforward(args: argparse.Namespace) -> int:
     cfg = load_config(args.config, args.set)
     graph = load_data(cfg)
     for seed in args.seeds or [cfg.seed]:
-        for out in walk_forward(cfg.model_copy(update={"seed": seed}), graph=graph):
+        for out in walk_forward(
+            cfg.model_copy(update={"seed": seed}), graph=graph, only=args.folds
+        ):
             assert out.test is not None
             s = out.test.summary
             print(f"{out.run_dir.name}: pr_auc={s['pr_auc']:.4f} f1={s['f1']:.4f}")
@@ -143,6 +145,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.set_defaults(func=_cmd_run)
 
     w = sub.add_parser("walkforward", help="run one config on every expanding-window fold")
+    w.add_argument("--folds", type=int, nargs="+", help="only these folds, counted from 1")
     w.set_defaults(func=_cmd_walkforward)
     for q in (r, w):
         q.add_argument("config", type=Path)

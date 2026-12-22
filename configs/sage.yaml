@@ -6,12 +6,10 @@ model:
   name: sage
   params: {hidden: 100, num_layers: 2, dropout: 0.5, aggr: mean}
 train:
-  epochs: 1000
-  lr: 0.001
-  patience: 100
-  loss: focal
-  focal_alpha: 0.25
-  focal_gamma: 2.0
+  epochs: 400            # cut from 1000 for CPU time (docs/DECISIONS.md D9)
+  lr: 0.01               # picked on validation PR-AUC from 0.003 / 0.01 / 0.03
+  patience: 50
+  loss: weighted_bce      # focal is run as an ablation: --set train.loss=focal
 eval:
   max_fpr: 0.01
 explain:

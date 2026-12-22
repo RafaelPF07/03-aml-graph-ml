@@ -9,6 +9,7 @@ metrics, so nothing here is fitted on the steps it is scored on.
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from pathlib import Path
 
 from amlgraph.config import ExperimentConfig
@@ -27,7 +28,9 @@ def walk_forward(
     g = load_data(cfg) if graph is None else graph
     tracker = tracker or Tracker(Path(cfg.output_dir) / "walkforward")
     outcomes = []
-    for fold in expanding_window_splits(g.time_step, g.y):
+    for i, fold in enumerate(expanding_window_splits(g.time_step, g.y), start=1):
+        if only and i not in only:
+            continue
         lo, hi = fold.test_steps
         log.info("fold: train %s val %s test %s", fold.train_steps, fold.val_steps, (lo, hi))
         split = cfg.split.model_copy(
