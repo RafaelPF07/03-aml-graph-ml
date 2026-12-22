@@ -39,6 +39,18 @@ DISCLAIMER = (
 )
 
 
+GRAPH_MODELS = {"gcn", "sage", "gat", "scratch_gcn"}
+ATTRIBUTION_NOTE = (
+    "Attribution is signed: positive pushed the score up, negative pulled it down. It describes "
+    "the model, not the cause of the activity."
+)
+MASK_NOTE = (
+    "Attribution is a GNNExplainer mask weight: how much the model relied on the feature. It is "
+    "never negative, does not say in which direction the feature pushed, and changes with the "
+    "random seed."
+)
+
+
 @dataclass
 class AlertReport:
     alert_id: str
@@ -170,6 +182,8 @@ def render_markdown(r: AlertReport) -> str:
         "|---|---:|---:|",
     ]
     lines += [f"| {f.name} | {f.value:.4g} | {f.attribution:+.4f} |" for f in r.top_features]
+    if r.top_features:
+        lines += ["", MASK_NOTE if r.model_name in GRAPH_MODELS else ATTRIBUTION_NOTE]
     if r.neighbourhood is not None:
         n = r.neighbourhood
         lines += [

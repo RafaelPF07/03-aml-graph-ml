@@ -9,7 +9,14 @@ import pandas as pd
 
 from amlgraph.explain.attributions import FeatureContribution, top_k_features
 from amlgraph.explain.neighbourhood import NeighbourhoodSummary
-from amlgraph.explain.report import DISCLAIMER, AlertReport, render_markdown, write_reports
+from amlgraph.explain.report import (
+    ATTRIBUTION_NOTE,
+    DISCLAIMER,
+    MASK_NOTE,
+    AlertReport,
+    render_markdown,
+    write_reports,
+)
 
 
 def _report(rank: int = 1) -> AlertReport:
@@ -36,6 +43,13 @@ def test_render_contains_key_fields() -> None:
     assert "| local_1 |" in md
     assert "Known illicit neighbours: 1" in md
     assert DISCLAIMER in md
+
+
+def test_attribution_note_depends_on_the_explainer() -> None:
+    report = _report()
+    assert ATTRIBUTION_NOTE in render_markdown(report)
+    report.model_name = "sage"
+    assert MASK_NOTE in render_markdown(report)
 
 
 def test_write_reports(tmp_path: Path) -> None:
