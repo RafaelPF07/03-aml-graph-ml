@@ -603,8 +603,8 @@ Torch install notes (Windows, CPU):
 - Results for logreg, RF, HGB, GCN (scratch and PyG), GraphSAGE, GAT on the temporal split,
   3 seeds for GNNs, local and all feature sets for RF and best GNN.
 - One table and three figures in `reports/`; README shows them.
-- 20 alert reports for RF and for the best GNN in a sample run folder (commit 3 examples into
-  `reports/alerts_example/`; they contain only anonymised ids and feature indices).
+- 20 alert reports for RF and for the best GNN in a sample run folder (do not
+  commit them: they quote dataset values, which the licence forbids sharing).
 - Fresh clone + `setup.ps1` + smoke config works on Windows.
 - `ruff`, `mypy` clean.
 

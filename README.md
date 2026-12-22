@@ -97,8 +97,8 @@ validation is a weak guide to test.
 ## Explanations
 
 Each run can write its top alerts as Markdown: score against threshold, fixed reason codes, top
-features, and neighbours using only labels known at the end of validation. Three examples, the
-top-ranked alert of each model, are in [`reports/alerts_example/`](reports/alerts_example/).
+features, and neighbours using only labels known at the end of validation. No examples are
+published here, because they quote values from the dataset and its licence forbids sharing them.
 
 - SHAP values plus the base value reproduce the model output for all 20 alerts (largest error 2e-15
   for the forest, 1e-14 for boosting).

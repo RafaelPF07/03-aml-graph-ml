@@ -29,6 +29,9 @@ data/private/*
 # Experiment output
 runs/
 
+# Alert reports quote dataset values
+reports/alerts_example/
+
 # Notebooks
 .ipynb_checkpoints/
 

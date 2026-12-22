@@ -59,7 +59,7 @@ Tick boxes as you go. Milestone detail and "done when" checks are in CLAUDE.md s
 
 ## M7. Write-up (3-4 h)
 - [x] README table and 3 figures
-- [x] 3 example alerts in `reports/alerts_example/`
+- [x] 3 example alerts (kept private: they quote dataset values)
 - [x] Fresh clone check: `setup.ps1` then smoke config (same PC, 2026-12-22)
 - [x] CV bullet with real numbers (draft in STUDY_NOTES.md section 9)
 - [ ] Practise the 14 interview questions out loud (Rafael; answers in STUDY_NOTES.md section 7)
