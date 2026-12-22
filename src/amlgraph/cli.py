@@ -38,6 +38,8 @@ def _cmd_describe(args: argparse.Namespace) -> int:
     print(f"nodes={g.num_nodes} edges={g.num_edges} features={g.x.shape[1]}")
     tot = summary[["illicit", "licit", "unknown"]].sum()
     print(f"illicit={tot['illicit']} licit={tot['licit']} unknown={tot['unknown']}")
+    src_step, dst_step = g.time_step[g.edge_index]
+    print(f"edges between different time steps={int((src_step != dst_step).sum())}")
     print(summary.to_string(index=False))
     if args.plot:
         print(plot_class_balance(summary, args.plot))
