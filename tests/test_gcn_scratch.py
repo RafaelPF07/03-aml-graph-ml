@@ -90,3 +90,30 @@ def test_matches_pyg_on_random_graph_with_duplicate_edges() -> None:
         ref.lin.weight.copy_(ours.lin.weight)
     out = ours(x, normalized_adjacency(ei, 30))
     torch.testing.assert_close(out, ref(x, ei), atol=1e-5, rtol=1e-5)
+
+
+def test_training_from_same_weights_tracks_pyg(tiny_graph) -> None:  # type: ignore[no-untyped-def]
+    """Same start, same dropout stream: gradients and updates must agree, not only one forward."""
+    from amlgraph.data import to_undirected
+    from amlgraph.models.gnn import build_gcn
+
+    g = tiny_graph
+    x, ei = torch.from_numpy(g.x), torch.from_numpy(to_undirected(g.edge_index))
+    mask = torch.from_numpy(g.y >= 0)
+    y = torch.from_numpy(g.y).float()[mask]
+    torch.manual_seed(0)
+    ref, ours = build_gcn(x.shape[1], hidden=16), ScratchGCN(x.shape[1], hidden_dim=16)
+    with torch.no_grad():
+        for mine, theirs in ((ours.conv1, ref.convs[0]), (ours.conv2, ref.convs[1])):
+            mine.lin.weight.copy_(theirs.lin.weight)
+            mine.bias.copy_(theirs.bias)
+    outputs = []
+    for model in (ref, ours):
+        torch.manual_seed(1)
+        opt = torch.optim.Adam(model.parameters(), lr=0.01)
+        for _ in range(20):
+            opt.zero_grad()
+            torch.nn.functional.binary_cross_entropy_with_logits(model(x, ei)[mask], y).backward()
+            opt.step()
+        outputs.append(model.eval()(x, ei))
+    torch.testing.assert_close(outputs[0], outputs[1], atol=1e-3, rtol=1e-3)
