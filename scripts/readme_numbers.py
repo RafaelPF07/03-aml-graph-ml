@@ -38,7 +38,7 @@ def pm(name: str, metric: str, digits: int = 3) -> str:
     """Mean over seeds, with the spread when the seeds differ."""
     v = runs.loc[runs["name"] == name, metric]
     text = f"{v.mean():.{digits}f}"
-    return text if len(v) < 2 or v.std() == 0 else f"{text} ± {v.std():.{digits}f}"
+    return text if len(v) < 2 or v.std() < 1e-9 else f"{text} ± {v.std():.{digits}f}"
 
 
 def mean(name: str, metric: str, table: pd.DataFrame = runs) -> float:

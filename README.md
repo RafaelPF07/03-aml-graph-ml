@@ -27,14 +27,14 @@ licit; the rest are unknown.
 
 ## Results
 
-Train on steps 1-30, choose threshold and settings on 31-34, test once on 35-49. Mean ± standard
+Train on steps 1-30, choose threshold and settings on 31-34, report on 35-49. Mean ± standard
 deviation over seeds 42, 43, 44 (boosting gives the same result for every seed; logistic
 regression was run once). Threshold: lowest with FPR <= 1% on validation.
 
 <!-- results:start (written by scripts/readme_numbers.py) -->
 | Model (all features) | PR-AUC | Recall at val threshold | Realised FPR | F1 | F1 steps 35-42 | F1 steps 43-49 | Alerts/step, labelled (all) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Gradient boosting | 0.802 | 0.739 | 1.98% | 0.730 | 0.847 ± 0.000 | 0.044 ± 0.000 | 74 (725) |
+| Gradient boosting | 0.802 | 0.739 | 1.98% | 0.730 | 0.847 | 0.044 | 74 (725) |
 | Random forest | 0.766 ± 0.001 | 0.718 ± 0.004 | 1.28% | 0.755 ± 0.027 | 0.874 ± 0.019 | 0.021 ± 0.003 | 65 (462) |
 | GraphSAGE | 0.621 ± 0.016 | 0.509 ± 0.012 | 1.04% | 0.614 ± 0.024 | 0.689 ± 0.025 | 0.013 ± 0.006 | 48 (210) |
 | GAT | 0.530 ± 0.047 | 0.311 ± 0.099 | 0.76% | 0.432 ± 0.096 | 0.488 ± 0.106 | 0.000 | 30 (97) |
@@ -68,7 +68,7 @@ libraries draw different starting weights; from identical weights, full training
 0.955, 0.918 and 0.776 for seeds 42, 43 and 44, with thresholds 0.50, 0.52 and 0.58. The cause is a
 block of 130 illicit validation transactions that every forest scores alike, near the
 cut-off: about 0.55 with seeds 42 and 43 but 0.43 with seed 44. The 1% budget allows 24 false alerts,
-so the threshold sits just above the 25th highest licit score, and the whole block lands on one
+so the threshold sits just above the 25th highest licit score, and most of the block lands on one
 side of it or the other. With 500 trees instead of 50 the spread
 shrinks but does not vanish (validation F1 0.956, 0.956 and 0.909). The headline runs keep the paper's 50. Details: [`reports/checks/forest_seed_check.txt`](reports/checks/forest_seed_check.txt).
 
@@ -90,8 +90,8 @@ strong evidence. Walk-forward results: [`reports/walkforward.md`](reports/walkfo
 Validation PR-AUC is 0.99 for boosting, so leakage was checked (`scripts/leakage_checks.py`, output in
 [`reports/checks/leakage_checks.txt`](reports/checks/leakage_checks.txt)): no edges between time
 steps, no test row identical to a training row, and a forest trained on shuffled labels falls to
-0.05. The same forest with a random split scores 0.97 instead of 0.77, which is why papers using random
-splits look better. Two thirds of the validation illicit nodes sit in one easy step (32), so
+0.05. The same forest with a random split scores 0.97 instead of 0.77, so a result from
+a random split cannot be compared with these. Two thirds of the validation illicit nodes sit in one easy step (32), so
 validation is a weak guide to test.
 
 ## Explanations
