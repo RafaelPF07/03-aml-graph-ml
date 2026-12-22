@@ -113,7 +113,11 @@ def write_figures(
         plot_pr_curves(curves, out / "pr_curves.png", "Illicit class PR curve, test steps 35-49"),
         plot_metric_by_step(steps, "f1", out / "f1_by_step.png"),
         plot_metric_by_step(steps, "recall", out / "recall_by_step.png"),
-        plot_alert_volume(steps[names[0]], out / "alert_volume.png"),
+        plot_alert_volume(
+            steps[names[0]],
+            out / "alert_volume.png",
+            title=f"{names[0]}: alerts on labelled transactions per step (mean over seeds)",
+        ),
     ]
 
 

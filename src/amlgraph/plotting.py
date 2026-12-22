@@ -69,7 +69,10 @@ def plot_metric_by_step(
 
 
 def plot_alert_volume(
-    per_step: pd.DataFrame, path: str | Path, shutdown_step: int = SHUTDOWN_STEP
+    per_step: pd.DataFrame,
+    path: str | Path,
+    shutdown_step: int = SHUTDOWN_STEP,
+    title: str = "Alert volume per time step",
 ) -> Path:
     """Bars: alerts raised per step, split into true and false positives.
 
@@ -84,7 +87,7 @@ def plot_alert_volume(
     ax.axvline(shutdown_step, ls="--", c="red", lw=1)
     ax.set_xlabel("Time step")
     ax.set_ylabel("Alerts")
-    ax.set_title("Alert volume per time step")
+    ax.set_title(title)
     ax.legend(fontsize=8)
     return _save(fig, path)
 
