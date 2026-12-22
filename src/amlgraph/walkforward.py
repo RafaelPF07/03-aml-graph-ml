@@ -22,9 +22,15 @@ log = logging.getLogger(__name__)
 
 
 def walk_forward(
-    cfg: ExperimentConfig, tracker: Tracker | None = None, graph: EllipticGraph | None = None
+    cfg: ExperimentConfig,
+    tracker: Tracker | None = None,
+    graph: EllipticGraph | None = None,
+    only: Sequence[int] | None = None,
 ) -> list[RunOutcome]:
-    """Run ``cfg`` once per expanding-window fold. Run names end in ``_wf<first>-<last>``."""
+    """Run ``cfg`` once per expanding-window fold. Run names end in ``_wf<first>-<last>``.
+
+    ``only`` limits the run to some folds, counted from 1.
+    """
     g = load_data(cfg) if graph is None else graph
     tracker = tracker or Tracker(Path(cfg.output_dir) / "walkforward")
     outcomes = []

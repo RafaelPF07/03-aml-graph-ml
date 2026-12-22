@@ -133,7 +133,8 @@ def test_walk_forward_then_summarise(tmp_path: Path, capsys: pytest.CaptureFixtu
     smoke = str(Path(__file__).resolve().parents[1] / "configs" / "smoke.yaml")
     small = [f"output_dir={runs.as_posix()}", "model.params.n_estimators=5"]
     assert main(["run", smoke, "--seeds", "0", "1", "--set", *small]) == 0
-    assert main(["walkforward", smoke, "--set", *small]) == 0
+    assert main(["walkforward", smoke, "--folds", "1", "2", "--set", *small]) == 0
+    assert main(["walkforward", smoke, "--folds", "3", "4", "5", "--set", *small]) == 0
     assert main(["summarise", "--runs-dir", str(runs), "--out", str(out)]) == 0
     capsys.readouterr()
     main_table = pd.read_csv(out / "results.csv")
