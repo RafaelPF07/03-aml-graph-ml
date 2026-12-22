@@ -16,5 +16,6 @@ train:
 eval:
   max_fpr: 0.01
 explain:
-  top_k_alerts: 10
+  top_k_alerts: 20
+  stability_alerts: 3
   gnn_explainer_epochs: 100

@@ -1,4 +1,4 @@
-# Synthetic data, runs in seconds. Use it to check the pipeline end to end once the core is written.
+# Synthetic data, runs in seconds. Use it to check the pipeline end to end.
 name: smoke_rf
 seed: 0
 output_dir: runs/smoke

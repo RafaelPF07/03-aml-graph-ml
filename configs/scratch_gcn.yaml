@@ -1,4 +1,4 @@
-# Same as gcn.yaml but uses Rafael's from-scratch layer. Results should match gcn.yaml closely.
+# Same as gcn.yaml but uses the from-scratch layer. Results should match gcn.yaml closely.
 name: scratch_gcn_all
 seed: 42
 data:

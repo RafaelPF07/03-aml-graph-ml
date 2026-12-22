@@ -4,7 +4,10 @@ uv run amlgraph download                      # fetch the 3 Elliptic CSVs (~150 
 uv run amlgraph describe                      # per-time-step class counts + plot
 uv run amlgraph synth --out data/raw/synthetic  # write a tiny fake dataset in raw format
 uv run amlgraph run configs/rf.yaml           # train + evaluate + explain one config
+uv run amlgraph run configs/gcn.yaml --seeds 42 43 44 --set data.feature_set=local
+uv run amlgraph walkforward configs/rf.yaml   # retrain on an expanding window of time steps
 uv run amlgraph leaderboard                   # print runs/leaderboard.csv
+uv run amlgraph summarise                     # reports/: results tables and README figures
 """
 
 from __future__ import annotations
@@ -50,13 +53,39 @@ def _cmd_synth(args: argparse.Namespace) -> int:
 
 def _cmd_run(args: argparse.Namespace) -> int:
     from amlgraph.config import load_config
-    from amlgraph.pipeline import run_experiment
+    from amlgraph.pipeline import load_data, run_experiment
 
-    cfg = load_config(args.config)
-    out = run_experiment(cfg)
-    print(f"run dir: {out.run_dir}")
-    for k, v in out.test.summary.items():
-        print(f"test_{k}: {v:.4f}" if isinstance(v, float) else f"test_{k}: {v}")
+    cfg = load_config(args.config, args.set)
+    graph = load_data(cfg)
+    for seed in args.seeds or [cfg.seed]:
+        out = run_experiment(cfg.model_copy(update={"seed": seed}), graph=graph)
+        print(f"run dir: {out.run_dir}")
+        split, res = ("val", out.val) if out.test is None else ("test", out.test)
+        for k, v in res.summary.items():
+            print(f"{split}_{k}: {v:.4f}" if isinstance(v, float) else f"{split}_{k}: {v}")
+    return 0
+
+
+def _cmd_walkforward(args: argparse.Namespace) -> int:
+    from amlgraph.config import load_config
+    from amlgraph.pipeline import load_data
+    from amlgraph.walkforward import walk_forward
+
+    cfg = load_config(args.config, args.set)
+    graph = load_data(cfg)
+    for seed in args.seeds or [cfg.seed]:
+        for out in walk_forward(cfg.model_copy(update={"seed": seed}), graph=graph):
+            assert out.test is not None
+            s = out.test.summary
+            print(f"{out.run_dir.name}: pr_auc={s['pr_auc']:.4f} f1={s['f1']:.4f}")
+    return 0
+
+
+def _cmd_summarise(args: argparse.Namespace) -> int:
+    from amlgraph.summary import write_summary
+
+    for path in write_summary(args.runs_dir, args.out, args.figures):
+        print(path)
     return 0
 
 
@@ -72,6 +101,7 @@ def _cmd_leaderboard(args: argparse.Namespace) -> int:
         for c in [
             "run_dir",
             "name",
+            "seed",
             "test_pr_auc",
             "test_f1",
             "test_recall",
@@ -108,8 +138,22 @@ def build_parser() -> argparse.ArgumentParser:
     y.set_defaults(func=_cmd_synth)
 
     r = sub.add_parser("run", help="run one experiment config")
-    r.add_argument("config", type=Path)
     r.set_defaults(func=_cmd_run)
+
+    w = sub.add_parser("walkforward", help="run one config on every expanding-window fold")
+    w.set_defaults(func=_cmd_walkforward)
+    for q in (r, w):
+        q.add_argument("config", type=Path)
+        q.add_argument("--seeds", type=int, nargs="+", help="one run per seed (default: config)")
+        q.add_argument(
+            "--set", nargs="+", default=[], metavar="KEY=VALUE", help="override config fields"
+        )
+
+    sm = sub.add_parser("summarise", help="write results tables and figures from saved runs")
+    sm.add_argument("--runs-dir", type=Path, default=Path("runs"))
+    sm.add_argument("--out", type=Path, default=Path("reports"))
+    sm.add_argument("--figures", nargs="+", help="experiment names to plot (default: top 3 on val)")
+    sm.set_defaults(func=_cmd_summarise)
 
     lb = sub.add_parser("leaderboard", help="print the leaderboard")
     lb.add_argument("--runs-dir", type=Path, default=Path("runs"))

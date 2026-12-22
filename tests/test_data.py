@@ -16,6 +16,7 @@ from amlgraph.data import (
     load_graph,
     raw_files_present,
     select_feature_columns,
+    subgraph,
     to_undirected,
 )
 
@@ -93,3 +94,10 @@ def test_node_frame_columns(tiny_graph) -> None:  # type: ignore[no-untyped-def]
     df = tiny_graph.node_frame()
     assert list(df.columns[:3]) == ["txId", "time_step", "label"]
     assert len(df) == tiny_graph.num_nodes
+
+
+def test_subgraph_renumbers_nodes_and_drops_crossing_edges() -> None:
+    ei = np.array([[0, 1, 3, 4], [1, 3, 4, 0]])
+    nodes, sub = subgraph(ei, np.array([True, False, False, True, True]))
+    assert nodes.tolist() == [0, 3, 4]
+    assert sub.tolist() == [[1, 2], [2, 0]]  # 3->4 and 4->0

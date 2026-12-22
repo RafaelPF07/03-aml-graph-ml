@@ -11,6 +11,7 @@ library.
 
 from __future__ import annotations
 
+import itertools
 from dataclasses import dataclass
 from typing import Any
 
@@ -75,6 +76,16 @@ def gnn_explainer_masks(
     feat_importance = node_mask.sum(axis=0)
     edge_mask = explanation.edge_mask.detach().cpu().numpy()
     return feat_importance.astype(np.float64), edge_mask.astype(np.float64)
+
+
+def top_feature_overlap(importances: np.ndarray, k: int = 5) -> float:
+    """Mean pairwise Jaccard overlap of the top-``k`` feature sets, one row per seed.
+
+    1.0 = every seed names the same features, 0.0 = no feature in common.
+    """
+    tops = [set(np.argsort(-np.abs(row), kind="stable")[:k].tolist()) for row in importances]
+    pairs = list(itertools.combinations(tops, 2))
+    return float(np.mean([len(a & b) / len(a | b) for a, b in pairs]))
 
 
 def top_k_features(

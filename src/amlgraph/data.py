@@ -20,6 +20,7 @@ training range, so a model that uses it as a feature extrapolates on it.
 from __future__ import annotations
 
 import logging
+import shutil
 import urllib.request
 import zipfile
 from dataclasses import dataclass, field
@@ -82,7 +83,7 @@ def download_elliptic(
             if not members:
                 raise RuntimeError(f"{name} not found inside {zip_path}")
             with zf.open(members[0]) as src, open(csv_path, "wb") as dst:
-                dst.write(src.read())
+                shutil.copyfileobj(src, dst, 1 << 20)
         zip_path.unlink()
         out.append(csv_path)
     return out
@@ -111,13 +112,14 @@ def load_frames(raw_dir: str | Path) -> EllipticFrames:
             f"Missing {missing} in {raw}. Run `uv run amlgraph download` "
             f"or download Kaggle dataset {KAGGLE_DATASET} and unzip into {raw}."
         )
-    features = pd.read_csv(raw / FEATURES_FILE, header=None)
+    # float32 features halve the peak memory (the CSV is ~700 MB of text)
+    dtypes = {i: "int64" if i < 2 else "float32" for i in range(len(feature_column_names()))}
+    features = pd.read_csv(raw / FEATURES_FILE, header=None, dtype=dtypes)
     if features.shape[1] != len(feature_column_names()):
         raise ValueError(
             f"Expected {len(feature_column_names())} feature columns, got {features.shape[1]}"
         )
     features.columns = feature_column_names()
-    features = features.astype({"txId": "int64", "time_step": "int64"})
     edges = pd.read_csv(raw / EDGES_FILE).astype("int64")
     edges.columns = ["txId1", "txId2"]
     classes = pd.read_csv(raw / CLASSES_FILE, dtype={"txId": "int64", "class": "string"})
@@ -211,6 +213,20 @@ def frames_to_graph(frames: EllipticFrames, feature_set: FeatureSet = "all") -> 
 
 def load_graph(raw_dir: str | Path, feature_set: FeatureSet = "all") -> EllipticGraph:
     return frames_to_graph(load_frames(raw_dir), feature_set=feature_set)
+
+
+def subgraph(edge_index: np.ndarray, node_mask: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Nodes in ``node_mask`` and the edges among them, renumbered 0..n-1.
+
+    Returns ``(nodes, edge_index)`` where new node ``i`` is old node ``nodes[i]``. Elliptic has no
+    edges between time steps, so a subgraph of whole time steps loses no edges and a GNN gives
+    the same output on it as on the full graph.
+    """
+    nodes = np.flatnonzero(node_mask)
+    new_id = np.full(node_mask.shape[0], -1, dtype=np.int64)
+    new_id[nodes] = np.arange(nodes.size)
+    keep = node_mask[edge_index[0]] & node_mask[edge_index[1]]
+    return nodes, new_id[edge_index[:, keep]]
 
 
 def to_undirected(edge_index: np.ndarray) -> np.ndarray:

@@ -84,7 +84,12 @@ class Tracker:
         return Run(name=name, dir=run_dir, config=config)
 
     def finish_run(self, run: Run) -> None:
-        row = {"run_dir": run.dir.name, "name": run.name, **run.metrics}
+        row = {
+            "run_dir": run.dir.name,
+            "name": run.name,
+            "seed": run.config.get("seed"),
+            **run.metrics,
+        }
         board = self.base_dir / "leaderboard.csv"
         new = pd.DataFrame([row])
         if board.exists():
