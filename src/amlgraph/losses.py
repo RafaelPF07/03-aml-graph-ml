@@ -1,4 +1,4 @@
-"""CORE (Rafael writes): loss functions for a 1:9 class imbalance (illicit is ~10% of labelled).
+"""CORE (implemented by Claude at Rafael's request, see docs/DECISIONS.md D7): loss functions for a 1:9 class imbalance (illicit is ~10% of labelled).
 
 All torch losses take raw logits (shape (n,)) and float targets in {0., 1.}. Work in logit space
 for numerical stability: never call sigmoid then log yourself.
@@ -28,13 +28,27 @@ if TYPE_CHECKING:
 Reduction = Literal["mean", "sum", "none"]
 
 
+def _reduce(loss: torch.Tensor, reduction: Reduction) -> torch.Tensor:
+    if reduction == "mean":
+        return loss.mean()
+    if reduction == "sum":
+        return loss.sum()
+    if reduction == "none":
+        return loss
+    raise ValueError(f"unknown reduction {reduction!r}")
+
+
 def pos_weight_from_labels(y: np.ndarray) -> float:
     """Return n_negative / n_positive over labelled nodes (ignore y == -1).
 
-    Raise ValueError if there are no positives. On Elliptic train steps this is about 9-10.
-    Hint: compute from the TRAIN mask only. Why would using all labels be leakage?
+    Raise ValueError if there are no positives. Pass the TRAIN labels only: the illicit rate of
+    the validation and test periods is something a deployed model would not know yet.
     """
-    raise NotImplementedError("Rafael: count y == 0 and y == 1 (ignore -1), return ratio")
+    n_pos = int(np.sum(y == 1))
+    n_neg = int(np.sum(y == 0))
+    if n_pos == 0:
+        raise ValueError("no illicit labels: pos_weight is undefined")
+    return n_neg / n_pos
 
 
 def balanced_sample_weights(y: np.ndarray) -> np.ndarray:
@@ -43,7 +57,14 @@ def balanced_sample_weights(y: np.ndarray) -> np.ndarray:
 
     Input contains only 0/1 (caller has already removed unknowns). Output shape == y.shape.
     """
-    raise NotImplementedError("Rafael: count classes, map each sample to its class weight")
+    y = np.asarray(y)
+    if not np.isin(y, (0, 1)).all():
+        raise ValueError("labels must be 0/1; remove unknown nodes first")
+    counts = np.bincount(y, minlength=2)
+    if (counts == 0).any():
+        raise ValueError("both classes must be present")
+    class_weight = y.size / (2 * counts)
+    return class_weight[y]
 
 
 def weighted_bce_with_logits(
@@ -52,10 +73,13 @@ def weighted_bce_with_logits(
     """Weighted BCE in logit space.
 
     Must match ``F.binary_cross_entropy_with_logits(logits, targets, pos_weight=tensor(pos_weight))``.
-    Write it yourself first using ``F.logsigmoid`` (log p = logsigmoid(z), log(1-p) = logsigmoid(-z)),
-    then check against the library in a test.
+    Uses log p = logsigmoid(z) and log(1 - p) = logsigmoid(-z). With z = 100, sigmoid rounds to
+    exactly 1 and log(1 - p) would be -inf; logsigmoid(-100) is just -100.
     """
-    raise NotImplementedError("Rafael: -(w*y*logsigmoid(z) + (1-y)*logsigmoid(-z)), then reduce")
+    import torch.nn.functional as F
+
+    loss = -(pos_weight * targets * F.logsigmoid(logits) + (1 - targets) * F.logsigmoid(-logits))
+    return _reduce(loss, reduction)
 
 
 def focal_loss_with_logits(
@@ -67,11 +91,15 @@ def focal_loss_with_logits(
 ) -> torch.Tensor:
     """Binary focal loss (Lin et al. 2017) in logit space. ``alpha=None`` means no alpha term.
 
-    Hints: ce = BCE-with-logits per element (reduction='none'); p_t = exp(-ce);
-    loss = alpha_t * (1 - p_t)**gamma * ce. Predict before you test: for an easy example with
-    p_t = 0.95 and gamma = 2, by what factor is the loss down-weighted relative to BCE?
+    Per-element BCE is -log(p_t), so p_t = exp(-bce) and no separate sigmoid is needed. For an
+    easy example with p_t = 0.95 and gamma = 2 the factor (1 - p_t)^2 is 0.0025.
     """
-    raise NotImplementedError("Rafael: implement focal loss via per-element BCE and p_t = exp(-ce)")
+    bce = weighted_bce_with_logits(logits, targets, pos_weight=1.0, reduction="none")
+    p_t = (-bce).exp()
+    loss = (1 - p_t) ** gamma * bce
+    if alpha is not None:
+        loss = (alpha * targets + (1 - alpha) * (1 - targets)) * loss
+    return _reduce(loss, reduction)
 
 
 def make_loss(name: str, pos_weight: float, alpha: float = 0.25, gamma: float = 2.0):  # type: ignore[no-untyped-def]

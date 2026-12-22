@@ -7,10 +7,7 @@ import pytest
 
 from amlgraph.losses import balanced_sample_weights, pos_weight_from_labels
 
-pytestmark = [
-    pytest.mark.core,
-    pytest.mark.xfail(reason="core: not implemented yet", raises=NotImplementedError, strict=False),
-]
+pytestmark = pytest.mark.core
 
 
 def test_pos_weight_ignores_unknown() -> None:
@@ -113,3 +110,25 @@ def test_focal_gradients_flow() -> None:
     focal_loss_with_logits(z, t).backward()
     assert z.grad is not None
     assert torch.isfinite(z.grad).all()
+
+
+def test_balanced_weights_reject_bad_labels() -> None:
+    with pytest.raises(ValueError):
+        balanced_sample_weights(np.array([0, 1, -1]))
+    with pytest.raises(ValueError):
+        balanced_sample_weights(np.array([0, 0]))
+
+
+def test_make_loss_and_bad_reduction() -> None:
+    torch = pytest.importorskip("torch")
+    from amlgraph.losses import make_loss, weighted_bce_with_logits
+
+    z, t = torch.tensor([0.0, 0.0]), torch.tensor([1.0, 0.0])
+    log2 = float(np.log(2))
+    assert make_loss("bce", 3.0)(z, t).item() == pytest.approx(log2)
+    assert make_loss("weighted_bce", 3.0)(z, t).item() == pytest.approx((3 * log2 + log2) / 2)
+    assert make_loss("focal", 3.0)(z, t).item() == pytest.approx(0.5 * 0.25 * log2)
+    with pytest.raises(ValueError):
+        make_loss("hinge", 1.0)
+    with pytest.raises(ValueError):
+        weighted_bce_with_logits(z, t, 1.0, reduction="median")  # type: ignore[arg-type]

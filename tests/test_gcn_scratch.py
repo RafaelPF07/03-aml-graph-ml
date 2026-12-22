@@ -15,7 +15,6 @@ from amlgraph.models.gcn_scratch import ScratchGCN, ScratchGCNLayer, normalized_
 pytestmark = [
     pytest.mark.core,
     pytest.mark.graph,
-    pytest.mark.xfail(reason="core: not implemented yet", raises=NotImplementedError, strict=False),
 ]
 
 
@@ -78,3 +77,16 @@ def test_scratch_model_trains(tiny_graph) -> None:  # type: ignore[no-untyped-de
         opt.step()
         losses.append(loss.item())
     assert losses[-1] < losses[0] * 0.8
+
+
+def test_matches_pyg_on_random_graph_with_duplicate_edges() -> None:
+    torch.manual_seed(1)
+    half = torch.randint(0, 30, (2, 60))
+    half = half[:, half[0] != half[1]]
+    ei = torch.cat([half, half.flip(0)], dim=1)  # undirected, some pairs repeated
+    x = torch.randn(30, 5)
+    ours, ref = ScratchGCNLayer(5, 3, bias=False), GCNConv(5, 3, bias=False)
+    with torch.no_grad():
+        ref.lin.weight.copy_(ours.lin.weight)
+    out = ours(x, normalized_adjacency(ei, 30))
+    torch.testing.assert_close(out, ref(x, ei), atol=1e-5, rtol=1e-5)

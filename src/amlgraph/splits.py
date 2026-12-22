@@ -1,4 +1,4 @@
-"""CORE (Rafael writes): temporal train / validation / test splits.
+"""CORE (implemented by Claude at Rafael's request, see docs/DECISIONS.md D7): temporal train / validation / test splits.
 
 Why temporal: a deployed AML model scores transactions that happen after it was trained.
 A random split lets the model see the same time step (often the same connected component,
@@ -41,9 +41,10 @@ class TemporalSplit:
 def step_mask(time_step: np.ndarray, steps: StepRange) -> np.ndarray:
     """Boolean mask of nodes whose time step lies in the inclusive range ``steps``.
 
-    Hints: one line with ``&``. Check the inclusive upper bound with a test.
+    Both ends count: ``(31, 34)`` covers four steps.
     """
-    raise NotImplementedError("Rafael: return (time_step >= first) & (time_step <= last)")
+    first, last = steps
+    return (time_step >= first) & (time_step <= last)
 
 
 def temporal_split(
@@ -61,14 +62,34 @@ def temporal_split(
     - any of the three masks ends up empty;
     - the training split contains no illicit node (you cannot learn the positive class).
 
-    Hints:
-    - build each mask with ``step_mask`` then AND with ``y >= 0`` when ``labelled_only``;
-    - the default ranges match Weber et al. (train 1-34 in the paper, here 1-30 + val 31-34,
-      test 35-49). Ask yourself why the validation block sits right before the test block.
+    The default test range matches Weber et al. (they train on 1-34; here 1-30 plus validation
+    31-34). Validation sits directly before test so that the frozen threshold is chosen on the
+    data most like what comes next.
     """
-    raise NotImplementedError(
-        "Rafael: validate ranges, build three masks with step_mask, AND with labelled mask, "
-        "check none empty and train has positives, return TemporalSplit"
+    ranges = {"train": train_steps, "val": val_steps, "test": test_steps}
+    for name, (first, last) in ranges.items():
+        if first > last:
+            raise ValueError(f"{name} range {(first, last)} is reversed")
+    if not (train_steps[1] < val_steps[0] and val_steps[1] < test_steps[0]):
+        raise ValueError(f"ranges must be ordered train < val < test without overlap: {ranges}")
+
+    masks = {name: step_mask(time_step, steps) for name, steps in ranges.items()}
+    if labelled_only:
+        labelled = y >= 0
+        masks = {name: m & labelled for name, m in masks.items()}
+    for name, m in masks.items():
+        if not m.any():
+            raise ValueError(f"{name} split {ranges[name]} contains no nodes")
+    if not (y[masks["train"]] == 1).any():
+        raise ValueError(f"training split {train_steps} contains no illicit node")
+
+    return TemporalSplit(
+        train=masks["train"],
+        val=masks["val"],
+        test=masks["test"],
+        train_steps=train_steps,
+        val_steps=val_steps,
+        test_steps=test_steps,
     )
 
 
@@ -85,11 +106,26 @@ def expanding_window_splits(
     following ``test_len`` steps; then move k forward by ``stride``. Stop when the test window
     would pass ``last_step``.
 
-    Used in milestone 4 to show how performance changes as the test window moves past step 43.
+    Used in milestone 5 to show how performance changes as the test window moves past step 43.
 
     Example with defaults: train 1-20 / val 21-24 / test 25-29, then train 1-25 / val 26-29 /
-    test 30-34, ... The last fold must have test end <= 49.
+    test 30-34, ... The last fold must have test end <= 49. With ``stride == test_len`` the test
+    windows tile the timeline: each step is tested once.
     """
-    raise NotImplementedError(
-        "Rafael: loop k from first_train_end in steps of stride, call temporal_split for each fold"
-    )
+    if min(first_train_end, val_len, test_len, stride) < 1:
+        raise ValueError("first_train_end, val_len, test_len and stride must all be >= 1")
+    folds = []
+    k = first_train_end
+    while k + val_len + test_len <= last_step:
+        val_end = k + val_len
+        folds.append(
+            temporal_split(
+                time_step,
+                y,
+                train_steps=(1, k),
+                val_steps=(k + 1, val_end),
+                test_steps=(val_end + 1, val_end + test_len),
+            )
+        )
+        k += stride
+    return folds

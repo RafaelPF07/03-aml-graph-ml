@@ -9,10 +9,7 @@ from sklearn.metrics import average_precision_score, f1_score, precision_score, 
 
 from amlgraph.metrics import alert_volume_by_step, evaluate, illicit_prf, pr_auc, recall_at_fpr
 
-pytestmark = [
-    pytest.mark.core,
-    pytest.mark.xfail(reason="core: not implemented yet", raises=NotImplementedError, strict=False),
-]
+pytestmark = pytest.mark.core
 
 
 def test_prf_matches_sklearn(scored_example) -> None:  # type: ignore[no-untyped-def]
@@ -98,3 +95,26 @@ def test_evaluate_summary_keys_and_shutdown_split(elliptic_like_graph) -> None: 
     exp_pre = f1_score(g.y[m][pre], (s[pre] >= 0.5).astype(int), zero_division=0)
     assert res.summary["f1_pre_shutdown"] == pytest.approx(exp_pre)
     assert res.threshold == 0.5
+
+
+def test_pr_auc_matches_sklearn_on_random_ties() -> None:
+    rng = np.random.default_rng(3)
+    for _ in range(50):
+        y = (rng.random(80) < 0.2).astype(int)
+        y[0] = 1
+        s = rng.integers(0, 6, size=80) / 5
+        assert pr_auc(y, s) == pytest.approx(average_precision_score(y, s), abs=1e-9)
+
+
+def test_pr_auc_degenerate_inputs() -> None:
+    assert pr_auc(np.array([0, 0]), np.array([0.1, 0.2])) == 0.0
+    assert pr_auc(np.array([], dtype=int), np.array([])) == 0.0
+
+
+def test_evaluate_rejects_unknown_labels_and_handles_one_sided_data() -> None:
+    y, s, t = np.array([1, 0, 0]), np.array([0.9, 0.1, 0.8]), np.array([35, 35, 36])
+    with pytest.raises(ValueError, match="labelled"):
+        evaluate(np.array([1, 0, -1]), s, t, threshold=0.5)
+    res = evaluate(y, s, t, threshold=0.5)
+    assert res.summary["f1_pre_shutdown"] == pytest.approx(2 / 3)
+    assert np.isnan(res.summary["f1_post_shutdown"])

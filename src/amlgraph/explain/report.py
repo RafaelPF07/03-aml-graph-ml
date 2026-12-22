@@ -1,6 +1,7 @@
 """Per-alert explanation reports.
 
-CORE (Rafael writes): ``select_alerts``, ``reason_codes``, ``build_alert_report``.
+CORE (implemented by Claude at Rafael's request, see docs/DECISIONS.md D7):
+                      ``select_alerts``, ``reason_codes``, ``build_alert_report``.
 PLUMBING (done):      ``AlertReport``, ``render_markdown``, ``write_reports``.
 
 The report is what a compliance analyst reads before deciding whether to escalate (in the UK,
@@ -64,7 +65,9 @@ def select_alerts(
     ``candidate_mask`` is usually the test-period mask INCLUDING unknown nodes: in production
     every transaction is scored, labelled or not.
     """
-    raise NotImplementedError("Rafael: filter by mask and threshold, stable sort by -score, slice")
+    idx = np.flatnonzero(candidate_mask & (scores >= threshold))  # ascending node index
+    order = np.argsort(-scores[idx], kind="stable")  # stable keeps that order inside ties
+    return idx[order][:top_k]
 
 
 def reason_codes(
@@ -76,7 +79,20 @@ def reason_codes(
     borderline_margin: float = 0.05,
 ) -> list[str]:
     """Apply the reason-code rules in the module docstring. Pure function, no I/O."""
-    raise NotImplementedError("Rafael: implement the rules table in the module docstring")
+    codes: list[str] = []
+    if neighbourhood is not None:
+        if neighbourhood.n_known_illicit >= 1:
+            codes.append("KNOWN_ILLICIT_NEIGHBOUR")
+        elif neighbourhood.n_two_hop_known_illicit >= 1:
+            codes.append("ILLICIT_WITHIN_2_HOPS")
+        if neighbourhood.in_degree >= fan_threshold:
+            codes.append("HIGH_FAN_IN")
+        if neighbourhood.out_degree >= fan_threshold:
+            codes.append("HIGH_FAN_OUT")
+    codes += [f"FEATURE_{f.name}" for f in top_features if f.attribution > 0][:3]
+    if score - threshold < borderline_margin:
+        codes.append("BORDERLINE_SCORE")
+    return codes
 
 
 def build_alert_report(
@@ -99,7 +115,38 @@ def build_alert_report(
       when ``top_features`` is non-empty. No certainty language ("is laundering"); use
       "flagged", "ranked", "consistent with".
     """
-    raise NotImplementedError("Rafael: build alert_id, codes and narrative, return AlertReport")
+    sentences = [
+        f"Transaction {tx_id} (time step {time_step}) was flagged for review by {model_name}: "
+        f"score {score:.3f} against a threshold of {threshold:.3f}."
+    ]
+    if top_features:
+        f = max(top_features, key=lambda c: abs(c.attribution))
+        sentences.append(
+            f"The feature with the largest attribution is {f.name} "
+            f"(value {f.value:.4g}, attribution {f.attribution:+.3f})."
+        )
+    if neighbourhood is not None:
+        n = neighbourhood
+        sentences.append(
+            f"It has {n.in_degree} incoming and {n.out_degree} outgoing payment links; "
+            f"{n.n_known_illicit} of its {n.n_neighbours} direct neighbours had a known illicit "
+            "label at decision time."
+        )
+    sentences.append("This is a ranking for human review and does not establish wrongdoing.")
+    return AlertReport(
+        alert_id=f"{model_name}-t{time_step}-{tx_id}",
+        rank=rank,
+        node=node,
+        tx_id=tx_id,
+        time_step=time_step,
+        model_name=model_name,
+        score=score,
+        threshold=threshold,
+        top_features=top_features,
+        neighbourhood=neighbourhood,
+        reason_codes=reason_codes(score, threshold, top_features, neighbourhood),
+        narrative=" ".join(sentences),
+    )
 
 
 def render_markdown(r: AlertReport) -> str:

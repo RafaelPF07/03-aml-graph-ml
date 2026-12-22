@@ -35,3 +35,11 @@ reference implementations before shipping.
 No GPU is needed for this dataset. The CPU wheel avoids multi-GB CUDA downloads on Linux and
 works on Windows. torch and PyG are in the optional `graph` extra, so the base install and
 most tests do not need them.
+
+## D7. Claude wrote the core modules, at Rafael's request (2026-12-22)
+CLAUDE.md section 3 reserves the core modules for Rafael. In the session of 2026-12-22 they
+chose "Write it all, plus study notes", so Claude implemented `splits.py`, `thresholds.py`,
+`metrics.py`, `losses.py`, `models/gcn_scratch.py` and the logic half of `explain/report.py`.
+Cost: Rafael has not yet practised writing them. `docs/STUDY_NOTES.md` explains each function
+and sets re-implementation exercises against the existing tests. Until those are done, the
+project should not be described as hand-written by Rafael.

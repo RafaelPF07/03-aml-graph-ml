@@ -1,4 +1,4 @@
-"""CORE (Rafael writes): one GCN layer from scratch in plain PyTorch, before switching to PyG.
+"""CORE (implemented by Claude at Rafael's request, see docs/DECISIONS.md D7): one GCN layer from scratch in plain PyTorch, before switching to PyG.
 
 Kipf & Welling (2017) propagation rule for one layer:
 
@@ -15,8 +15,8 @@ Do it with a sparse matrix: Elliptic has ~204k nodes, a dense A would need 204k^
 values = 1/sqrt(deg_src * deg_dst), then use ``torch.sparse.mm(A_hat, H @ W)``.
 
 Assumes ``edge_index`` is already undirected (both directions present). The data loader does
-this by default; see ``amlgraph.data.to_undirected``. Ask yourself what goes wrong with the
-symmetric normalisation on a directed graph.
+this by default; see ``amlgraph.data.to_undirected``. On a directed graph the row sums count one
+direction only, so A_hat would no longer be symmetric in the way the derivation assumes.
 
 The test compares your layer with ``torch_geometric.nn.GCNConv`` using the same weights.
 """
@@ -38,14 +38,20 @@ def normalized_adjacency(edge_index: torch.Tensor, num_nodes: int) -> torch.Tens
     3. value for entry (i, j) = deg[i]^-1/2 * deg[j]^-1/2;
     4. ``torch.sparse_coo_tensor(indices, values, (n, n)).coalesce()``.
 
-    Edge case to handle: duplicate edges in the input. Decide: dedupe first or count them twice?
-    (PyG counts duplicates; the test uses an edge list without duplicates.)
+    Duplicate edges are counted twice, in the degree and in the entry (``coalesce`` sums them).
+    That matches PyG; ``to_undirected`` has already removed duplicates in practice.
     """
-    raise NotImplementedError("Rafael: self loops -> degrees -> values -> sparse_coo_tensor")
+    loops = torch.arange(num_nodes, device=edge_index.device)
+    indices = torch.cat([edge_index, torch.stack([loops, loops])], dim=1)
+    row, col = indices
+    deg = torch.bincount(row, minlength=num_nodes)  # >= 1 everywhere because of the self loops
+    inv_sqrt = deg.to(torch.float32).pow(-0.5)
+    values = inv_sqrt[row] * inv_sqrt[col]
+    return torch.sparse_coo_tensor(indices, values, (num_nodes, num_nodes)).coalesce()
 
 
 class ScratchGCNLayer(nn.Module):
-    """One GCN layer. Parameters are set up for you; write ``forward``."""
+    """One GCN layer: ``A_hat @ (x W) + b``."""
 
     def __init__(self, in_dim: int, out_dim: int, bias: bool = True) -> None:
         super().__init__()
@@ -59,7 +65,8 @@ class ScratchGCNLayer(nn.Module):
         No activation here (the model applies it). Order: transform first (N x out is cheaper
         than N x in when out < in), then propagate, then add bias.
         """
-        raise NotImplementedError("Rafael: h = self.lin(x); h = torch.sparse.mm(a_hat, h); + bias")
+        h = torch.sparse.mm(a_hat, self.lin(x))
+        return h if self.bias is None else h + self.bias
 
 
 class ScratchGCN(nn.Module):

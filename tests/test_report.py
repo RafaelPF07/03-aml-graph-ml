@@ -10,10 +10,7 @@ from amlgraph.explain.attributions import FeatureContribution
 from amlgraph.explain.neighbourhood import NeighbourhoodSummary
 from amlgraph.explain.report import build_alert_report, reason_codes, select_alerts
 
-pytestmark = [
-    pytest.mark.core,
-    pytest.mark.xfail(reason="core: not implemented yet", raises=NotImplementedError, strict=False),
-]
+pytestmark = pytest.mark.core
 
 
 def _nb(**kw: int) -> NeighbourhoodSummary:
@@ -90,3 +87,8 @@ def test_build_alert_report() -> None:
     assert "0.420" in r.narrative
     assert "local_3" in r.narrative
     assert "is laundering" not in r.narrative.lower()
+
+
+def test_one_hop_code_replaces_two_hop_code() -> None:
+    nb = _nb(n_known_illicit=1, n_two_hop_known_illicit=5)
+    assert reason_codes(0.9, 0.5, [], nb) == ["KNOWN_ILLICIT_NEIGHBOUR"]

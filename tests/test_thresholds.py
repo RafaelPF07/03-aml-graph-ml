@@ -8,15 +8,13 @@ from sklearn.metrics import f1_score
 
 from amlgraph.thresholds import (
     apply_threshold,
+    counts_at_cutoffs,
     threshold_at_fpr,
     threshold_for_budget,
     threshold_max_f1,
 )
 
-pytestmark = [
-    pytest.mark.core,
-    pytest.mark.xfail(reason="core: not implemented yet", raises=NotImplementedError, strict=False),
-]
+pytestmark = pytest.mark.core
 
 
 def _fpr_recall(y: np.ndarray, s: np.ndarray, t: float) -> tuple[float, float]:
@@ -84,3 +82,22 @@ def test_budget_with_ties_never_exceeds() -> None:
     s = np.array([0.9, 0.8, 0.8, 0.8, 0.1])
     n = apply_threshold(s, threshold_for_budget(s, 2)).sum()
     assert n == 1
+
+
+def test_fpr_budget_survives_float_error() -> None:
+    # 0.29 * 100 is 28.999999999999996 in floats, but 29 false alerts are allowed
+    y = np.array([0] * 100 + [1])
+    s = np.append(np.arange(100) / 100, 0.5)
+    fpr, _ = _fpr_recall(y, s, threshold_at_fpr(y, s, 0.29))
+    assert fpr == pytest.approx(0.29)
+
+
+def test_max_f1_and_budget_invalid_inputs() -> None:
+    with pytest.raises(ValueError):
+        threshold_max_f1(np.array([0, 0]), np.array([0.1, 0.2]))
+    with pytest.raises(ValueError):
+        threshold_for_budget(np.array([0.1]), -1)
+    with pytest.raises(ValueError):
+        threshold_for_budget(np.array([]), 1)
+    with pytest.raises(ValueError):
+        counts_at_cutoffs(np.array([0, 1]), np.array([0.1]))
