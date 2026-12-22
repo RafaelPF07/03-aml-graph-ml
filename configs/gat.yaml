@@ -6,9 +6,9 @@ model:
   name: gat
   params: {hidden: 32, num_layers: 2, dropout: 0.3, heads: 4}
 train:
-  epochs: 1000
-  lr: 0.005
-  patience: 100
+  epochs: 400            # cut from 1000 for CPU time (docs/DECISIONS.md D9)
+  lr: 0.03               # picked on validation PR-AUC from 0.003 / 0.01 / 0.03
+  patience: 50
   loss: weighted_bce
 eval:
   max_fpr: 0.01
