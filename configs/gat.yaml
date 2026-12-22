@@ -1,0 +1,16 @@
+name: gat_all
+seed: 42
+data:
+  feature_set: all
+model:
+  name: gat
+  params: {hidden: 32, num_layers: 2, dropout: 0.3, heads: 4}
+train:
+  epochs: 1000
+  lr: 0.005
+  patience: 100
+  loss: weighted_bce
+eval:
+  max_fpr: 0.01
+explain:
+  top_k_alerts: 10

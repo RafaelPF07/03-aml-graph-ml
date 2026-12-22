@@ -1,0 +1,20 @@
+# Weber et al. GCN: 2 layers, hidden 100. Their result: illicit F1 0.628 (below RF).
+name: gcn_all
+seed: 42
+data:
+  feature_set: all
+  undirected: true
+model:
+  name: gcn
+  params: {hidden: 100, num_layers: 2, dropout: 0.5}
+train:
+  epochs: 1000
+  lr: 0.001
+  weight_decay: 0.0005
+  patience: 100
+  loss: weighted_bce
+eval:
+  max_fpr: 0.01
+explain:
+  top_k_alerts: 10
+  gnn_explainer_epochs: 100

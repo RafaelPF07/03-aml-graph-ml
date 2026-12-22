@@ -1,0 +1,11 @@
+name: hgb_all
+seed: 42
+data:
+  feature_set: all
+model:
+  name: hist_gb
+  params: {max_iter: 300, learning_rate: 0.05}
+train:
+  loss: weighted_bce
+eval:
+  max_fpr: 0.01

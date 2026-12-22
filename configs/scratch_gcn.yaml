@@ -1,0 +1,16 @@
+# Same as gcn.yaml but uses Rafael's from-scratch layer. Results should match gcn.yaml closely.
+name: scratch_gcn_all
+seed: 42
+data:
+  feature_set: all
+  undirected: true
+model:
+  name: scratch_gcn
+  params: {hidden: 100, dropout: 0.5}
+train:
+  epochs: 1000
+  lr: 0.001
+  patience: 100
+  loss: weighted_bce
+explain:
+  top_k_alerts: 0

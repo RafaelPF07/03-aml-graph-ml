@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Secrets
+.env
+*.pem
+
+# Data (Elliptic is CC BY-NC-ND 4.0: never commit or redistribute it)
+data/raw/*
+data/processed/*
+data/private/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/private/.gitkeep
+!data/README.md
+!data/.gitkeep
+*.csv.zip
+
+# Experiment output
+runs/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

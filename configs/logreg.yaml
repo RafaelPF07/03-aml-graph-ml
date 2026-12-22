@@ -1,0 +1,16 @@
+name: logreg_all
+seed: 42
+data:
+  source: elliptic
+  raw_dir: data/raw/elliptic
+  feature_set: all
+model:
+  name: logreg
+  params: {C: 1.0}
+train:
+  loss: weighted_bce   # tabular: balanced sample weights; "bce" = unweighted
+eval:
+  max_fpr: 0.01
+  threshold_rule: fixed_fpr
+explain:
+  top_k_alerts: 20

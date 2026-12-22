@@ -1,0 +1,18 @@
+# Weber et al. (2019) random forest: 50 trees, max_features 50. Their AF result: illicit F1 0.788.
+name: rf_all
+seed: 42
+data:
+  source: elliptic
+  raw_dir: data/raw/elliptic
+  feature_set: all
+model:
+  name: random_forest
+  params: {n_estimators: 50, max_features: 50}
+train:
+  loss: bce            # the paper did not reweight; try weighted_bce as an ablation
+eval:
+  max_fpr: 0.01
+  threshold_rule: fixed_fpr
+explain:
+  top_k_alerts: 20
+  top_k_features: 5

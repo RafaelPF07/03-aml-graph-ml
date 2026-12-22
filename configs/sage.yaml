@@ -1,0 +1,18 @@
+name: sage_all
+seed: 42
+data:
+  feature_set: all
+model:
+  name: sage
+  params: {hidden: 100, num_layers: 2, dropout: 0.5, aggr: mean}
+train:
+  epochs: 1000
+  lr: 0.001
+  patience: 100
+  loss: focal
+  focal_alpha: 0.25
+  focal_gamma: 2.0
+eval:
+  max_fpr: 0.01
+explain:
+  top_k_alerts: 10

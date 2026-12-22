@@ -1,0 +1,22 @@
+# Synthetic data, runs in seconds. Use it to check the pipeline end to end once the core is written.
+name: smoke_rf
+seed: 0
+output_dir: runs/smoke
+data:
+  source: synthetic
+  synthetic_steps: 49
+  synthetic_nodes_per_step: 40
+split:
+  train_steps: [1, 30]
+  val_steps: [31, 34]
+  test_steps: [35, 49]
+model:
+  name: random_forest
+  params: {n_estimators: 50}
+train:
+  loss: weighted_bce
+eval:
+  max_fpr: 0.05
+  threshold_rule: fixed_fpr
+explain:
+  top_k_alerts: 5
