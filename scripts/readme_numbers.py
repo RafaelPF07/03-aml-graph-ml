@@ -94,6 +94,10 @@ def claims() -> list[str]:
         "rf_all", "test_alerts_all_nodes_per_step"
     )
     wf = "test_f1"
+    tune = pd.read_csv("runs/tune/leaderboard.csv")
+    big = [
+        f"{v:.3f}" for v in tune[tune["name"] == "tune_rf_500trees"].sort_values("seed")["val_f1"]
+    ]
     return [
         f"boosting {m('hgb_all', 'test_pr_auc'):.3f}, random forest {m('rf_all', 'test_pr_auc'):.3f}, "
         f"best GNN (GraphSAGE) {m('sage_all', 'test_pr_auc'):.3f}",
@@ -111,6 +115,7 @@ def claims() -> list[str]:
         f"{f1[0]}, {f1[1]} and {f1[2]} for seeds 42, 43 and 44",
         f"thresholds {cut[0]}, {cut[1]} and {cut[2]}",
         f"block of {block[1]} illicit",
+        f"(validation F1 {big[0]}, {big[1]} and {big[2]})",
         f"found {100 * m('rf_all', 'test_recall_pre_shutdown'):.0f}% of labelled illicit",
         f"only {late_hits[0]} of {late_illicit} in steps 43-49",
         f"{m('rf_all', 'test_pr_auc_pre_shutdown'):.3f} to "

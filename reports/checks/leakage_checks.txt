@@ -1,0 +1,28 @@
+# uv run python scripts/leakage_checks.py (2026-12-22)
+edges across time steps: 0
+over ALL steps: max |feature mean| 2.7e-08, std 1.0000..1.0000
+over steps 1-30: max |feature mean| 0.699
+test rows identical to a train/val row: 0
+base rate: val 0.1700, test 0.0650
+seed 42 test PR-AUC: temporal 0.7667, shuffled 0.0523, random split 0.9725
+seed 43 test PR-AUC: temporal 0.7655, shuffled 0.0494, random split 0.9707
+seed 44 test PR-AUC: temporal 0.7654, shuffled 0.0493, random split 0.9671
+step 31: PR-AUC 0.951, base rate 0.149, illicit 106
+step 32: PR-AUC 0.986, base rate 0.259, illicit 342
+step 33: PR-AUC 0.811, base rate 0.052, illicit 23
+step 34: PR-AUC 0.944, base rate 0.072, illicit 37
+step 35: PR-AUC 0.981, base rate 0.136, illicit 182
+step 36: PR-AUC 0.985, base rate 0.019, illicit 33
+step 37: PR-AUC 0.733, base rate 0.080, illicit 40
+step 38: PR-AUC 0.940, base rate 0.147, illicit 111
+step 39: PR-AUC 0.949, base rate 0.068, illicit 81
+step 40: PR-AUC 0.735, base rate 0.092, illicit 112
+step 41: PR-AUC 0.948, base rate 0.102, illicit 116
+step 42: PR-AUC 0.858, base rate 0.111, illicit 239
+step 43: PR-AUC 0.017, base rate 0.018, illicit 24
+step 44: PR-AUC 0.058, base rate 0.015, illicit 24
+step 45: PR-AUC 0.006, base rate 0.004, illicit 5
+step 46: PR-AUC 0.255, base rate 0.003, illicit 2
+step 47: PR-AUC 0.035, base rate 0.026, illicit 22
+step 48: PR-AUC 0.079, base rate 0.076, illicit 36
+step 49: PR-AUC 0.168, base rate 0.118, illicit 56

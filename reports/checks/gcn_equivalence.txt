@@ -1,0 +1,4 @@
+# uv run python scripts/gcn_equivalence.py (2026-12-22, seed 42)
+pyg: first loss 1.373224, best epoch 198, val PR-AUC 0.8600, test PR-AUC 0.4877
+scratch: first loss 1.373224, best epoch 189, val PR-AUC 0.8669, test PR-AUC 0.4727
+largest score difference on any node: 9.99e-01
