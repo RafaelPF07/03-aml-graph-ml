@@ -5,7 +5,7 @@ Tick boxes as you go. Milestone detail and "done when" checks are in CLAUDE.md s
 
 ## M0. Environment and data (1-2 h)
 - [x] Install uv (see setup.ps1 message if missing)
-- [ ] Run `.\setup.ps1`; confirm `uv run pytest` is green
+- [x] Run `.\setup.ps1`; confirm `uv run pytest` is green
 - [x] `uv run amlgraph download`
 - [x] `uv run amlgraph describe --plot reports\class_balance.png`
 - [x] Check counts: 203769 nodes, 234355 edges, 4545 illicit, 42019 licit
@@ -60,6 +60,6 @@ Tick boxes as you go. Milestone detail and "done when" checks are in CLAUDE.md s
 ## M7. Write-up (3-4 h)
 - [x] README table and 3 figures
 - [x] 3 example alerts in `reports/alerts_example/`
-- [ ] Fresh clone check: `setup.ps1` then smoke config
+- [x] Fresh clone check: `setup.ps1` then smoke config (same PC, 2026-12-22)
 - [x] CV bullet with real numbers (draft in STUDY_NOTES.md section 9)
 - [ ] Practise the 14 interview questions out loud (Rafael; answers in STUDY_NOTES.md section 7)
